@@ -1,0 +1,40 @@
+{
+  "project": "TradingProtection",
+  "note": "Trimmed catalogue — only shipped endpoints (align TradingWebSocket)",
+  "groups": [
+    {
+      "title": "學習文件",
+      "items": [
+        { "label": "名詞小辭典", "url": "http://localhost:8098/docs/glossary.html", "probe": true, "hint": "每詞白話＋API 使用範本；Demo 連結列最前" },
+        { "label": "架構", "url": "http://localhost:8098/docs/architecture.html", "probe": true },
+        { "label": "codeGraphic", "url": "http://localhost:8098/docs/codeGraphic.html", "probe": true },
+        { "label": "系統運作藍圖", "url": "http://localhost:8098/blueprint/", "probe": true },
+        { "label": "操作手冊", "url": "http://localhost:8098/manual/%E6%93%8D%E4%BD%9C%E6%89%8B%E5%86%8A.html", "probe": true }
+      ]
+    },
+    {
+      "title": "本機 API",
+      "items": [
+        { "label": "Health", "url": "http://localhost:8098/actuator/health", "probe": true },
+        { "label": "Swagger UI", "url": "http://localhost:8098/swagger-ui.html", "probe": true },
+        { "label": "OpenAPI JSON", "url": "http://localhost:8098/v3/api-docs", "probe": false },
+        { "label": "H2 Console", "url": "http://localhost:8098/h2-console", "probe": false }
+      ]
+    },
+    {
+      "title": "同埠 Demo / L1",
+      "items": [
+        { "label": "首頁 Demo", "url": "http://localhost:8098/", "probe": true },
+        { "label": "L1 UI Smoke Runner", "url": "http://localhost:8098/test/runner.html", "probe": true, "hint": "PRIV-001／002／003" },
+        { "label": "服務驗證總表", "url": "http://localhost:8098/docs/portals/service-links.html", "probe": true }
+      ]
+    },
+    {
+      "title": "測試報告",
+      "items": [
+        { "label": "單元測試", "url": "http://localhost:8098/docs/portals/test-reports.html#unit", "probe": true },
+        { "label": "整合測試", "url": "http://localhost:8098/docs/portals/test-reports.html#integration", "probe": true }
+      ]
+    }
+  ]
+}

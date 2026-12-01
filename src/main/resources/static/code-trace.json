@@ -1,0 +1,77 @@
+{
+  "_doc": "TRACE／PRIV hover 呼叫鏈：data-trace → traces[key]；entries／methods 字典必覆蓋、不可孤兒。結構對齊 TradingSagaTCC／FinTechDemo（單服務用 entry 無 service）。CodeTraceMapTest＋整合 HandlerMapping＋UI Smoke 防漂移。",
+  "entries": {
+    "HTTP POST /api/v1/customers": "前台按「建立（遮罩回傳）」：明文 PII 進 Privacy Layer，回遮罩視圖",
+    "HTTP GET /api/v1/customers/{id}": "前台按「取得（遮罩）」或「Reveal」：依 reveal／角色決定遮罩或解密",
+    "HTTP GET /api/v1/customers/lookup": "前台按「Lookup Email」：OPERATOR＋；內部轉 HMAC Token 比對",
+    "HTTP GET /api/v1/audit/decrypts": "前台按「查看解密稽核」：列出解密軌跡（無明文 PII）"
+  },
+  "methods": {
+    "com.trading.protection.controller.CustomerPrivacyController#create": "HTTP 建立入口：@Valid 後交給 CustomerPrivacyService",
+    "com.trading.protection.controller.CustomerPrivacyController#get": "HTTP 查詢入口：reveal 需 OFFICER，否則 403",
+    "com.trading.protection.controller.CustomerPrivacyController#lookup": "HTTP Lookup 入口：需 OPERATOR／OFFICER",
+    "com.trading.protection.controller.AuditController#recentDecrypts": "HTTP 稽核查詢入口",
+    "com.trading.protection.service.CustomerPrivacyService#create": "建立用例：去識別化後持久化，回傳遮罩視圖",
+    "com.trading.protection.service.CustomerPrivacyService#getById": "查詢／解密：依角色決定遮罩或解密；解密寫 Audit",
+    "com.trading.protection.service.CustomerPrivacyService#lookup": "Token 查找：Email／身分證正規化→HMAC→查庫；預設遮罩",
+    "com.trading.protection.service.DeIdentificationService#protect": "去識別化編排：AES 密文＋HMAC Token＋地址／年齡泛化",
+    "com.trading.protection.service.DeIdentificationService#toView": "組裝視圖：reveal 時明文，否則遮罩",
+    "com.trading.protection.service.DeIdentificationService#emailTokenOf": "Email 正規化後產生穩定 HMAC Token",
+    "com.trading.protection.crypto.AesGcmCryptoService#encrypt": "AES-256-GCM：96-bit Nonce＋128-bit Tag，輸出 Base64",
+    "com.trading.protection.crypto.AesGcmCryptoService#decrypt": "AES-GCM 解密（需對應 keyVersion）",
+    "com.trading.protection.crypto.HmacTokenService#generateToken": "HMAC-SHA-256 假名化 Token（混入 tenant）",
+    "com.trading.protection.service.AuditService#recordDecrypt": "持久化解密稽核＋結構化日誌（禁止 PII）",
+    "com.trading.protection.service.AuditService#recent": "列出最近解密稽核 DTO"
+  },
+  "traces": {
+    "action:create": {
+      "entry": { "kind": "HTTP", "method": "POST", "path": "/api/v1/customers" },
+      "zh": "建立受保護客戶：PII → 密文／Token／泛化，API 預設遮罩回傳",
+      "chain": [
+        "com.trading.protection.controller.CustomerPrivacyController#create",
+        "com.trading.protection.service.CustomerPrivacyService#create",
+        "com.trading.protection.service.DeIdentificationService#protect",
+        "com.trading.protection.crypto.AesGcmCryptoService#encrypt",
+        "com.trading.protection.crypto.HmacTokenService#generateToken"
+      ]
+    },
+    "action:get": {
+      "entry": { "kind": "HTTP", "method": "GET", "path": "/api/v1/customers/{id}" },
+      "zh": "依 ID 取得遮罩視圖（reveal=false）",
+      "chain": [
+        "com.trading.protection.controller.CustomerPrivacyController#get",
+        "com.trading.protection.service.CustomerPrivacyService#getById",
+        "com.trading.protection.service.DeIdentificationService#toView"
+      ]
+    },
+    "action:reveal": {
+      "entry": { "kind": "HTTP", "method": "GET", "path": "/api/v1/customers/{id}" },
+      "zh": "OFFICER reveal=true：AES 解密敏感欄位並寫 Audit",
+      "chain": [
+        "com.trading.protection.controller.CustomerPrivacyController#get",
+        "com.trading.protection.service.CustomerPrivacyService#getById",
+        "com.trading.protection.service.DeIdentificationService#toView",
+        "com.trading.protection.crypto.AesGcmCryptoService#decrypt",
+        "com.trading.protection.service.AuditService#recordDecrypt"
+      ]
+    },
+    "action:lookup": {
+      "entry": { "kind": "HTTP", "method": "GET", "path": "/api/v1/customers/lookup" },
+      "zh": "OPERATOR＋：Email／身分證轉 HMAC Token 精確比對",
+      "chain": [
+        "com.trading.protection.controller.CustomerPrivacyController#lookup",
+        "com.trading.protection.service.CustomerPrivacyService#lookup",
+        "com.trading.protection.service.DeIdentificationService#emailTokenOf",
+        "com.trading.protection.crypto.HmacTokenService#generateToken"
+      ]
+    },
+    "action:audit": {
+      "entry": { "kind": "HTTP", "method": "GET", "path": "/api/v1/audit/decrypts" },
+      "zh": "查詢解密稽核列表（無明文 PII）",
+      "chain": [
+        "com.trading.protection.controller.AuditController#recentDecrypts",
+        "com.trading.protection.service.AuditService#recent"
+      ]
+    }
+  }
+}

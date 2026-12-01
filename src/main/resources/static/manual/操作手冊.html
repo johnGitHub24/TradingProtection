@@ -1,0 +1,91 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>TradingProtection 操作手冊</title>
+<style>
+:root{--bg:#0f1720;--card:#16212d;--line:#26384a;--fg:#e6edf3;--muted:#8b9cb3;--acc:#4da3ff;--red:#ff3b30}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 "Microsoft JhengHei",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px}a{color:var(--acc)}code{background:#0b1218;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.muted{color:var(--muted)}nav.toc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 20px}
+table.acc{border-collapse:collapse;width:100%;margin:8px 0 20px}table.acc td,table.acc th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+#overview{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:20px 0}
+.ov-chapter{border:1px dashed var(--line);border-radius:10px;padding:10px}.ov-ch-title{font-weight:700;margin-bottom:8px}
+.ov-steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.ov-arrow,.ov-down{color:var(--acc);font-weight:700}
+.ov-node{display:flex;flex-direction:column;width:170px;background:#0b1218;border:1px solid var(--line);border-radius:8px;overflow:hidden;text-decoration:none;color:var(--fg);font-size:13px}
+.ov-node img{width:100%;height:96px;object-fit:cover;object-position:top}.ov-node span{padding:4px 8px}
+.chapter>h2{border-left:5px solid var(--acc);padding-left:10px;margin-top:40px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:18px 0}
+.step .no{background:var(--acc);color:#04111f;border-radius:6px;padding:0 8px;margin-right:8px}
+.shot img{width:100%;border:1px solid var(--line);border-radius:8px;display:block}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:860px){.cols{grid-template-columns:1fr}}
+ol.callouts{list-style:none;padding:0}ol.callouts li{margin:6px 0;display:flex;gap:8px}
+.num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;text-align:center;line-height:24px}
+.case{display:inline-block;background:#0b1218;border:1px solid var(--line);border-radius:999px;padding:0 10px;font-size:12px}
+footer{color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+</style></head><body><div class="wrap">
+<header><h1>TradingProtection 操作手冊</h1><p class="muted">去識別化／HMAC 假名化／AES-GCM 加密／遮罩／OFFICER 解密稽核（自動截圖）</p>
+<p class="muted">2026/11/30 14:06:58 · <code>http://localhost:8098</code> · <code>docs/run-manual.ps1</code></p></header>
+<h2>前置條件</h2><table class="acc"><tr><th>項目</th><th>值</th><th>說明</th></tr><tr><td>網址</td><td><code>http://localhost:8098/</code></td><td>Gradle bootRun（勿對 *Application 綠箭頭）</td></tr><tr><td>角色標頭</td><td><code>X-Privacy-Role</code></td><td>VIEWER／OPERATOR／OFFICER</td></tr><tr><td>驗證</td><td><code>check.ps1</code></td><td>單元＋整合不進本手冊</td></tr></table>
+<section id="overview"><h2>導覽圖</h2><p class="muted">點縮圖跳步驟。</p><div class="ov-chapter"><div class="ov-ch-title">1. 開始：Demo 入口</div><div class="ov-steps"><a class="ov-node" href="#step-overview"><img src="shots/01-overview.png" alt=""><span><b>1.1</b> 首頁全貌：Demo 入口與 Privacy 表單</span></a></div></div><div class="ov-down">↓</div><div class="ov-chapter"><div class="ov-ch-title">2. 建立與遮罩視圖</div><div class="ov-steps"><a class="ov-node" href="#step-create"><img src="shots/02-create.png" alt=""><span><b>2.1</b> 建立客戶：回傳遮罩視圖</span></a></div></div><div class="ov-down">↓</div><div class="ov-chapter"><div class="ov-ch-title">3. Lookup／解密與 Audit</div><div class="ov-steps"><a class="ov-node" href="#step-lookup"><img src="shots/03-lookup.png" alt=""><span><b>3.1</b> OPERATOR：Email Lookup（HMAC Token）</span></a><span class="ov-arrow">→</span><a class="ov-node" href="#step-reveal"><img src="shots/04-reveal.png" alt=""><span><b>3.2</b> OFFICER：Reveal 解密並寫 Audit</span></a><span class="ov-arrow">→</span><a class="ov-node" href="#step-audit"><img src="shots/05-audit.png" alt=""><span><b>3.3</b> 查看解密稽核（無明文 PII）</span></a></div></div><div class="ov-down">↓</div><div class="ov-chapter"><div class="ov-ch-title">4. Hover 呼叫鏈</div><div class="ov-steps"><a class="ov-node" href="#step-hover"><img src="shots/06-hover.png" alt=""><span><b>4.1</b> Hover「建立」：入口 → Controller → Service 中文</span></a></div></div></section>
+<nav class="toc"><h2>目錄</h2><ol><li><a href="#ch-start">1. 開始：Demo 入口</a><ol><li><a href="#step-overview">1.1 首頁全貌：Demo 入口與 Privacy 表單</a></li></ol></li><li><a href="#ch-protect">2. 建立與遮罩視圖</a><ol><li><a href="#step-create">2.1 建立客戶：回傳遮罩視圖</a></li></ol></li><li><a href="#ch-reveal">3. Lookup／解密與 Audit</a><ol><li><a href="#step-lookup">3.1 OPERATOR：Email Lookup（HMAC Token）</a></li><li><a href="#step-reveal">3.2 OFFICER：Reveal 解密並寫 Audit</a></li><li><a href="#step-audit">3.3 查看解密稽核（無明文 PII）</a></li></ol></li><li><a href="#ch-trace">4. Hover 呼叫鏈</a><ol><li><a href="#step-hover">4.1 Hover「建立」：入口 → Controller → Service 中文</a></li></ol></li></ol></nav>
+<section class="chapter" id="ch-start"><h2>1. 開始：Demo 入口</h2><article class="step" id="step-overview">
+  <h3><span class="no">1.1</span>首頁全貌：Demo 入口與 Privacy 表單</h3>
+  <p class="purpose">一頁看懂入口與 Privacy Layer 操作區。</p>
+  <a class="shot" href="shots/01-overview.png" target="_blank"><img src="shots/01-overview.png" alt="首頁全貌：Demo 入口與 Privacy 表單" loading="lazy"></a>
+  <div class="cols"><div><h4>畫面標註</h4><ol class="callouts"><li><span class="num">1</span>Demo 入口：藍圖／手冊／Runner／Swagger</li><li><span class="num">2</span>操作手冊：本截圖教學（新分頁）</li><li><span class="num">3</span>系統檢測 Panel（manifest）</li><li><span class="num">4</span>建立客戶 → 密文＋Token＋遮罩回傳</li></ol></div>
+  <div><h4>操作步驟</h4><ol><li>開啟 http://localhost:8098/</li><li>確認 health UP</li><li>需要對照時點「操作手冊」</li></ol><h4>預期結果</h4><p>首頁載入；Demo 入口與建立／查詢卡片可見。</p>
+  <h4>API／案例</h4><p><code>GET /actuator/health</code></p><p><span class="case">DASH-001</span></p></div></div></article></section>
+<section class="chapter" id="ch-protect"><h2>2. 建立與遮罩視圖</h2><article class="step" id="step-create">
+  <h3><span class="no">2.1</span>建立客戶：回傳遮罩視圖</h3>
+  <p class="purpose">明文 PII 只在記憶體短暫存在；API 預設回傳去識別化視圖。</p>
+  <a class="shot" href="shots/02-create.png" target="_blank"><img src="shots/02-create.png" alt="建立客戶：回傳遮罩視圖" loading="lazy"></a>
+  <div class="cols"><div><h4>畫面標註</h4><ol class="callouts"><li><span class="num">1</span>建立（PII → 密文＋HMAC Token）</li><li><span class="num">2</span>回應：revealed=false；姓名／電話／Email 遮罩</li><li><span class="num">3</span>Customer ID 自動填入</li></ol></div>
+  <div><h4>操作步驟</h4><ol><li>確認表單已填</li><li>按「建立（遮罩回傳）」</li><li>讀右側／下方 JSON</li></ol><h4>預期結果</h4><p>id=3；revealed=false；name 含 *。</p>
+  <h4>API／案例</h4><p><code>POST /api/v1/customers → 201（遮罩）</code></p><p><span class="case">PRIV-001</span></p></div></div><details class="trace"><summary>背後程式 <code>action:create</code></summary>
+      <p>建立受保護客戶：PII → 密文／Token／泛化，API 預設遮罩回傳</p>
+      <p class="muted">HTTP POST /api/v1/customers — 前台按「建立（遮罩回傳）」：明文 PII 進 Privacy Layer，回遮罩視圖</p>
+      <ol><li><code>CustomerPrivacyController.create</code> <span class="muted">HTTP 建立入口：@Valid 後交給 CustomerPrivacyService</span></li><li><code>CustomerPrivacyService.create</code> <span class="muted">建立用例：去識別化後持久化，回傳遮罩視圖</span></li><li><code>DeIdentificationService.protect</code> <span class="muted">去識別化編排：AES 密文＋HMAC Token＋地址／年齡泛化</span></li><li><code>AesGcmCryptoService.encrypt</code> <span class="muted">AES-256-GCM：96-bit Nonce＋128-bit Tag，輸出 Base64</span></li><li><code>HmacTokenService.generateToken</code> <span class="muted">HMAC-SHA-256 假名化 Token（混入 tenant）</span></li></ol>
+    </details></article></section>
+<section class="chapter" id="ch-reveal"><h2>3. Lookup／解密與 Audit</h2><article class="step" id="step-lookup">
+  <h3><span class="no">3.1</span>OPERATOR：Email Lookup（HMAC Token）</h3>
+  <p class="purpose">假名化 Token 可比對；Lookup 預設不解密。</p>
+  <a class="shot" href="shots/03-lookup.png" target="_blank"><img src="shots/03-lookup.png" alt="OPERATOR：Email Lookup（HMAC Token）" loading="lazy"></a>
+  <div class="cols"><div><h4>畫面標註</h4><ol class="callouts"><li><span class="num">1</span>角色改為 OPERATOR</li><li><span class="num">2</span>Lookup Email → 內部轉 HMAC Token</li><li><span class="num">3</span>找到同一客戶；仍為遮罩視圖</li></ol></div>
+  <div><h4>操作步驟</h4><ol><li>角色選 OPERATOR</li><li>按 Lookup Email</li><li>確認 id 一致且未 reveal</li></ol><h4>預期結果</h4><p>lookup id=3；revealed=false。</p>
+  <h4>API／案例</h4><p><code>GET /api/v1/customers/lookup?email=…（OPERATOR＋）</code></p><p><span class="case">PRIV-001</span></p></div></div><details class="trace"><summary>背後程式 <code>action:lookup</code></summary>
+      <p>OPERATOR＋：Email／身分證轉 HMAC Token 精確比對</p>
+      <p class="muted">HTTP GET /api/v1/customers/lookup — 前台按「Lookup Email」：OPERATOR＋；內部轉 HMAC Token 比對</p>
+      <ol><li><code>CustomerPrivacyController.lookup</code> <span class="muted">HTTP Lookup 入口：需 OPERATOR／OFFICER</span></li><li><code>CustomerPrivacyService.lookup</code> <span class="muted">Token 查找：Email／身分證正規化→HMAC→查庫；預設遮罩</span></li><li><code>DeIdentificationService.emailTokenOf</code> <span class="muted">Email 正規化後產生穩定 HMAC Token</span></li><li><code>HmacTokenService.generateToken</code> <span class="muted">HMAC-SHA-256 假名化 Token（混入 tenant）</span></li></ol>
+    </details></article>
+<article class="step" id="step-reveal">
+  <h3><span class="no">3.2</span>OFFICER：Reveal 解密並寫 Audit</h3>
+  <p class="purpose">解密是特權操作；必須留下誰在何時解密的稽核。</p>
+  <a class="shot" href="shots/04-reveal.png" target="_blank"><img src="shots/04-reveal.png" alt="OFFICER：Reveal 解密並寫 Audit" loading="lazy"></a>
+  <div class="cols"><div><h4>畫面標註</h4><ol class="callouts"><li><span class="num">1</span>角色 OFFICER</li><li><span class="num">2</span>Reveal → AES-GCM 解密（寫 Audit）</li><li><span class="num">3</span>revealed=true；可見明文姓名／Email</li></ol></div>
+  <div><h4>操作步驟</h4><ol><li>角色選 OFFICER</li><li>按 Reveal（Audit）</li><li>確認 JSON revealed=true</li></ol><h4>預期結果</h4><p>revealed=true；name 為明文。</p>
+  <h4>API／案例</h4><p><code>GET /api/v1/customers/{id}?reveal=true（OFFICER）</code></p><p><span class="case">PRIV-002</span></p></div></div><details class="trace"><summary>背後程式 <code>action:reveal</code></summary>
+      <p>OFFICER reveal=true：AES 解密敏感欄位並寫 Audit</p>
+      <p class="muted">HTTP GET /api/v1/customers/{id} — 前台按「取得（遮罩）」或「Reveal」：依 reveal／角色決定遮罩或解密</p>
+      <ol><li><code>CustomerPrivacyController.get</code> <span class="muted">HTTP 查詢入口：reveal 需 OFFICER，否則 403</span></li><li><code>CustomerPrivacyService.getById</code> <span class="muted">查詢／解密：依角色決定遮罩或解密；解密寫 Audit</span></li><li><code>DeIdentificationService.toView</code> <span class="muted">組裝視圖：reveal 時明文，否則遮罩</span></li><li><code>AesGcmCryptoService.decrypt</code> <span class="muted">AES-GCM 解密（需對應 keyVersion）</span></li><li><code>AuditService.recordDecrypt</code> <span class="muted">持久化解密稽核＋結構化日誌（禁止 PII）</span></li></ol>
+    </details></article>
+<article class="step" id="step-audit">
+  <h3><span class="no">3.3</span>查看解密稽核（無明文 PII）</h3>
+  <p class="purpose">稽核與日誌禁止寫入原始 PII。</p>
+  <a class="shot" href="shots/05-audit.png" target="_blank"><img src="shots/05-audit.png" alt="查看解密稽核（無明文 PII）" loading="lazy"></a>
+  <div class="cols"><div><h4>畫面標註</h4><ol class="callouts"><li><span class="num">1</span>查看解密稽核</li><li><span class="num">2</span>audit：customerId／actor／role／fields（無明文）</li></ol></div>
+  <div><h4>操作步驟</h4><ol><li>按「查看解密稽核」</li><li>確認有剛才的 OFFICER 紀錄</li></ol><h4>預期結果</h4><p>audit 筆數≥1；含 actor=demo-ui。</p>
+  <h4>API／案例</h4><p><code>GET /api/v1/audit/decrypts</code></p><p><span class="case">PRIV-002</span></p></div></div><details class="trace"><summary>背後程式 <code>action:audit</code></summary>
+      <p>查詢解密稽核列表（無明文 PII）</p>
+      <p class="muted">HTTP GET /api/v1/audit/decrypts — 前台按「查看解密稽核」：列出解密軌跡（無明文 PII）</p>
+      <ol><li><code>AuditController.recentDecrypts</code> <span class="muted">HTTP 稽核查詢入口</span></li><li><code>AuditService.recent</code> <span class="muted">列出最近解密稽核 DTO</span></li></ol>
+    </details></article></section>
+<section class="chapter" id="ch-trace"><h2>4. Hover 呼叫鏈</h2><article class="step" id="step-hover">
+  <h3><span class="no">4.1</span>Hover「建立」：入口 → Controller → Service 中文</h3>
+  <p class="purpose">對齊 FinTechDemo：一動作一 data-trace；tip 顯示程式進入點與逐格中文。</p>
+  <a class="shot" href="shots/06-hover.png" target="_blank"><img src="shots/06-hover.png" alt="Hover「建立」：入口 → Controller → Service 中文" loading="lazy"></a>
+  <div class="cols"><div><h4>畫面標註</h4><ol class="callouts"><li><span class="num">1</span>滑過此鈕 → 浮出呼叫鏈 tip</li><li><span class="num">2</span>HTTP 入口＋Controller／Service／Crypto 中文</li></ol></div>
+  <div><h4>操作步驟</h4><ol><li>滑鼠移到「建立（遮罩回傳）」</li><li>確認 tip 含 CustomerPrivacyController／Service</li></ol><h4>預期結果</h4><p>trace-tip data-trace-key=action:create 可見；含入口中文。</p>
+  <h4>API／案例</h4><p><code>（前端）/code-trace.json → action:create</code></p><p><span class="case">DASH-001</span></p></div></div><details class="trace"><summary>背後程式 <code>action:create</code></summary>
+      <p>建立受保護客戶：PII → 密文／Token／泛化，API 預設遮罩回傳</p>
+      <p class="muted">HTTP POST /api/v1/customers — 前台按「建立（遮罩回傳）」：明文 PII 進 Privacy Layer，回遮罩視圖</p>
+      <ol><li><code>CustomerPrivacyController.create</code> <span class="muted">HTTP 建立入口：@Valid 後交給 CustomerPrivacyService</span></li><li><code>CustomerPrivacyService.create</code> <span class="muted">建立用例：去識別化後持久化，回傳遮罩視圖</span></li><li><code>DeIdentificationService.protect</code> <span class="muted">去識別化編排：AES 密文＋HMAC Token＋地址／年齡泛化</span></li><li><code>AesGcmCryptoService.encrypt</code> <span class="muted">AES-256-GCM：96-bit Nonce＋128-bit Tag，輸出 Base64</span></li><li><code>HmacTokenService.generateToken</code> <span class="muted">HMAC-SHA-256 假名化 Token（混入 tenant）</span></li></ol>
+    </details></article></section>
+<footer><p>重產：服務 UP 後執行 <code>.\docs\run-manual.ps1</code>。劇本 <code>docs/manual/flows.mjs</code>。</p></footer>
+</div></body></html>

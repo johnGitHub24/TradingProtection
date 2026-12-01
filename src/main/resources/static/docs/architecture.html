@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>TradingProtection 架構</title>
+  <style>
+    body {
+      font-family: "Noto Sans TC", sans-serif; max-width: 800px;
+      margin: 2rem auto; padding: 0 1rem; line-height: 1.65;
+      background: #0f1419; color: #e7eef6;
+    }
+    a { color: #3d9a8b; }
+    h1 { color: #3d9a8b; }
+    code { background: #171e27; padding: .1rem .35rem; border-radius: .25rem; }
+  </style>
+</head>
+<body>
+  <h1>TradingProtection — 架構</h1>
+  <p>共用 Privacy Layer：AES-GCM 加密、HMAC 假名化、遮罩、泛化、解密 Audit。假名化 ≠ 完全匿名化。</p>
+  <h2>資料流</h2>
+  <ol>
+    <li>API 收明文 PII（僅記憶體短暫存在）</li>
+    <li>正規化 → HMAC Token（證件／Email）</li>
+    <li>AES-GCM 加密姓名／電話／Email</li>
+    <li>地址→縣市、出生→年齡帶</li>
+    <li>持久化密文＋Token＋keyVersion</li>
+    <li>回應預設遮罩；OFFICER reveal → 解密＋Audit</li>
+  </ol>
+  <h2>角色 RBAC（X-Privacy-Role）</h2>
+  <ul>
+    <li><strong>VIEWER</strong>：遮罩檢視；Lookup／Reveal → 403</li>
+    <li><strong>OPERATOR</strong>：Token Lookup（回傳仍遮罩）；不能解密</li>
+    <li><strong>OFFICER</strong>：Reveal 解密＋寫 Audit</li>
+  </ul>
+  <p>Lookup ≠ 解密。白話詳見 <a href="/docs/glossary.html#roles">名詞小辭典 · 角色</a>。</p>
+  <p>
+    <a href="/docs/glossary.html">名詞小辭典</a> ·
+    <a href="/docs/codeGraphic.html">CodeGraphic</a> ·
+    <a href="/blueprint/">系統運作藍圖</a> ·
+    <a href="/">返回 Demo</a>
+  </p>
+</body>
+</html>

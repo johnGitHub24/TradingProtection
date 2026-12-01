@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>TradingProtection 系統運作藍圖</title>
+  <style>
+    body {
+      font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif;
+      margin: 0; padding: 2rem;
+      background: #0f1419; color: #e7eef6; line-height: 1.65;
+    }
+    a { color: #3d9a8b; }
+    .card {
+      max-width: 720px; margin: 0 auto; padding: 1.25rem 1.5rem;
+      border: 1px solid #2c3a4a; border-radius: .5rem; background: #171e27;
+    }
+    h1 { color: #3d9a8b; margin-top: 0; }
+    code { background: #0b1218; padding: .1rem .35rem; border-radius: .25rem; }
+    ul { padding-left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>系統運作藍圖</h1>
+    <p>PII → Privacy Layer（AES-GCM／HMAC／Mask／Generalize）→ Protected DB／API／Audit</p>
+    <ul>
+      <li><a href="/docs/architecture.html">架構說明</a></li>
+      <li><a href="/docs/codeGraphic.html">CodeGraphic</a></li>
+      <li><a href="/manual/%E6%93%8D%E4%BD%9C%E6%89%8B%E5%86%8A.html">操作手冊</a></li>
+      <li><a href="/">返回 Demo</a></li>
+    </ul>
+    <p style="color:#8b9bb0;font-size:.9rem">權威：repo <code>docs/architecture.md</code> · SPEC</p>
+  </div>
+</body>
+</html>

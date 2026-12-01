@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TradingProtection — 名詞小辭典</title>
+  <style>
+    :root {
+      --bg: #0f1419; --card: #171e27; --line: #2c3a4a; --text: #e7eef6;
+      --muted: #8b9bb0; --accent: #3d9a8b; --ok: #2ec27e; --code: #0b1218;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif;
+      background: radial-gradient(900px 480px at 85% -10%, #1a3340, var(--bg));
+      color: var(--text); line-height: 1.65; min-height: 100vh;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
+    h1 { margin: 0 0 .35rem; font-size: 1.5rem; }
+    h1 span { color: var(--accent); }
+    .sub { color: var(--muted); margin: 0 0 1rem; }
+    .links a { color: #7dcea0; margin-right: 1rem; text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+    article {
+      background: var(--card); border: 1px solid var(--line); border-radius: .5rem;
+      padding: 1rem 1.15rem; margin: 1rem 0;
+    }
+    article h2 { margin: 0 0 .5rem; font-size: 1.1rem; color: var(--accent); }
+    article h3 { margin: .85rem 0 .35rem; font-size: .92rem; color: var(--muted); font-weight: 600; }
+    .plain { margin: 0 0 .5rem; }
+    pre, code {
+      font-family: ui-monospace, Consolas, monospace; font-size: .8rem;
+    }
+    pre {
+      background: var(--code); border: 1px solid var(--line); border-radius: .35rem;
+      padding: .65rem .75rem; overflow: auto; white-space: pre-wrap; margin: .35rem 0 0;
+    }
+    code { background: var(--code); border: 1px solid var(--line); border-radius: .25rem; padding: 0 .3rem; }
+    .note {
+      margin-top: 1.25rem; border-left: 3px solid var(--ok);
+      padding: .65rem .85rem; background: rgba(46,194,126,.08); color: var(--muted); font-size: .9rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: .5rem; }
+    th, td { border: 1px solid var(--line); padding: .45rem .55rem; text-align: left; vertical-align: top; }
+    th { background: #12241f; color: var(--accent); width: 22%; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Trading<span>Protection</span> 名詞小辭典</h1>
+  <p class="sub">每個名詞：白話說明 ＋ 本倉使用方式 ＋ 可複製範本。權威 md：repo <code>docs/名詞小辭典.md</code>。</p>
+  <p class="links">
+    <a href="/" data-testid="nav-home">← 回首頁</a>
+    <a href="/blueprint/">系統運作藍圖</a>
+    <a href="/docs/architecture.html">架構</a>
+    <a href="/docs/codeGraphic.html">codeGraphic</a>
+  </p>
+
+  <article id="de-id">
+    <h2>去識別化（De-identification）</h2>
+    <p class="plain">處理後降低「直接認出是誰」的風險；是<strong>一組手法</strong>（加密＋假名化＋遮罩＋泛化），不是單一招式。</p>
+    <h3>本倉怎麼用</h3>
+    <p class="plain"><code>DeIdentificationService.protect</code> — 一次編排密文、Token、縣市／年齡帶。</p>
+    <h3>使用範本</h3>
+<pre>POST /api/v1/customers
+Content-Type: application/json
+
+{
+  "name": "王小明",
+  "nationalId": "A123456789",
+  "phone": "0912-345-678",
+  "email": "Ming@Example.com",
+  "address": "台北市大安區仁愛路一段1號",
+  "birthDate": "1990-01-01"
+}
+
+→ 201：revealed=false；無明文身分證；有 emailToken／nationalIdToken／addressGeneralized</pre>
+  </article>
+
+  <article id="pseudo">
+    <h2>假名化（Pseudonymization）／HMAC-SHA-256</h2>
+    <p class="plain">換成<strong>穩定可重複</strong>的 Token，方便精準比對；<strong>不能</strong>從 Token 直接反推原文。有金鑰或其他資料仍可能「重連」個人 → <strong>≠ 完全匿名化</strong>。</p>
+    <h3>本倉怎麼用</h3>
+    <p class="plain">身分證、Email 先正規化 → 混入 <code>tenantId</code> → <code>HmacTokenService.generateToken</code>。</p>
+    <h3>使用範本</h3>
+<pre># 建立時自動產生 emailToken／nationalIdToken（同租戶同值 → 同 Token）
+
+# 查詢（需 OPERATOR 或 OFFICER）
+GET /api/v1/customers/lookup?email=ming@example.com
+X-Privacy-Role: OPERATOR
+
+# 錯誤角色
+X-Privacy-Role: VIEWER  →  403</pre>
+  </article>
+
+  <article id="aes">
+    <h2>AES-256-GCM 加密（Encryption）</h2>
+    <p class="plain">用金鑰把明文變密文；<strong>有金鑰可還原</strong>。GCM 提供完整性（防竄改）。每筆加密用隨機 96-bit Nonce。</p>
+    <h3>本倉怎麼用</h3>
+    <p class="plain">姓名／電話／Email／（可選）地址 → <code>AesGcmCryptoService</code>；列上存 <code>key_version</code>。</p>
+    <h3>使用範本</h3>
+<pre>明文 "王小明" + AES-256 key(v1)
+  → Base64( Nonce ‖ Ciphertext + Tag )
+DB：name_cipher、key_version=v1
+
+# 解密（特權）
+GET /api/v1/customers/{id}?reveal=true
+X-Privacy-Role: OFFICER
+X-Actor: privacy-officer-1</pre>
+  </article>
+
+  <article id="mask">
+    <h2>遮罩（Data Masking）</h2>
+    <p class="plain"><strong>畫面／日誌</strong>只顯示片段；原文仍可能以密文存在 DB。遮罩不取代加密。</p>
+    <h3>本倉怎麼用</h3>
+    <p class="plain"><code>DataMaskingService</code>；VIEWER／預設查詢只回遮罩。</p>
+    <h3>使用範本</h3>
+<pre>0912345678      → 091****678
+user@example.com → us***@example.com
+王小明          → 王***
+
+GET /api/v1/customers/1
+X-Privacy-Role: VIEWER   → revealed=false（遮罩）
+?reveal=true + VIEWER    → 403</pre>
+  </article>
+
+  <article id="gen">
+    <h2>泛化（Generalization）</h2>
+    <p class="plain">降低<strong>精確度</strong>（只留縣市、年齡帶），通常不可精確還原。</p>
+    <h3>本倉怎麼用</h3>
+    <p class="plain"><code>GeneralizationService</code> → <code>addressGeneralized</code>、<code>ageBand</code>。</p>
+    <h3>使用範本</h3>
+<pre>台北市大安區仁愛路一段1號  →  "台北市"
+1990-01-01（約 36 歲）     →  "30-39"</pre>
+  </article>
+
+  <article id="audit">
+    <h2>解密稽核（Decrypt Audit）</h2>
+    <p class="plain">記錄誰、何時、對哪一筆、解了哪些欄位。稽核列<strong>禁止</strong>寫明文 PII。</p>
+    <h3>本倉怎麼用</h3>
+    <p class="plain">OFFICER reveal 成功 → <code>AuditService.recordDecrypt</code>；查列表 API。</p>
+    <h3>使用範本</h3>
+<pre>GET /api/v1/customers/1?reveal=true
+X-Privacy-Role: OFFICER
+X-Actor: demo-ui
+
+GET /api/v1/audit/decrypts
+→ [ { "customerId":1, "actor":"demo-ui", "privacyRole":"OFFICER",
+      "fields":"name,phone,email", "occurredAt":"…" } ]</pre>
+  </article>
+
+  <article id="roles">
+    <h2>角色 RBAC（VIEWER／OPERATOR／OFFICER）</h2>
+    <p class="plain">用 HTTP 標頭 <code>X-Privacy-Role</code> 決定「能看／能查／能解」到哪一層；另用 <code>X-Actor</code> 記下是誰操作（寫進解密稽核）。權限由低到高：<strong>VIEWER → OPERATOR → OFFICER</strong>。</p>
+
+    <h3>三角色</h3>
+    <table>
+      <tr><th>角色</th><th>像誰</th><th>能做什麼</th><th>不能做什麼</th></tr>
+      <tr>
+        <th>VIEWER</th>
+        <td>一般檢視者</td>
+        <td>看<strong>遮罩</strong>結果（姓名／電話／Email 只露片段）</td>
+        <td>Lookup、解密（<code>reveal=true</code> → <strong>403</strong>）</td>
+      </tr>
+      <tr>
+        <th>OPERATOR</th>
+        <td>營運／客服比對</td>
+        <td>用 Email／身分證做 <strong>Lookup</strong>（內部轉 HMAC Token 找人）；回傳<strong>仍是遮罩</strong></td>
+        <td>看明文（不能 decrypt）</td>
+      </tr>
+      <tr>
+        <th>OFFICER</th>
+        <td>隱私官／合規特權</td>
+        <td><strong>Reveal</strong> 解密看明文，且<strong>必須寫 Audit</strong></td>
+        <td>（特權最大；每次解密都會留痕）</td>
+      </tr>
+    </table>
+
+    <h3>常一起出現的詞</h3>
+    <table>
+      <tr><th>名詞</th><th>白話</th></tr>
+      <tr><th>PII</th><td>個人可識別資訊：姓名、身分證、電話、Email、地址等</td></tr>
+      <tr><th>Lookup</th><td>用「可能還記得的原文」（如 Email）算出 Token，去庫裡比對找人；<strong>不是解密</strong></td></tr>
+      <tr><th>Reveal</th><td><code>?reveal=true</code>，用 AES 金鑰把密文還原成明文；僅 <strong>OFFICER</strong></td></tr>
+      <tr><th>Audit</th><td>記「誰／何時／哪一筆／解了哪些欄位」；<strong>不寫明文 PII</strong></td></tr>
+      <tr><th>遮罩</th><td>展示用片段（如 <code>王***</code>）；和「能不能解密」是兩件事</td></tr>
+      <tr><th>Token</th><td>假名化穩定代號，方便 Lookup；不可直接反推原文</td></tr>
+      <tr><th>key_version</th><td>寫入時金鑰版本（列上 <code>v1</code>）；解密依版本取鑰</td></tr>
+      <tr><th>tenant_id</th><td>多租戶隔離：HMAC 輸入含 <code>tenant|…</code>，換租戶 Token 不同</td></tr>
+    </table>
+
+    <h3>使用範本</h3>
+<pre># 僅遮罩
+GET /api/v1/customers/1
+X-Privacy-Role: VIEWER
+
+# Token 查找（仍遮罩）
+GET /api/v1/customers/lookup?email=ming@example.com
+X-Privacy-Role: OPERATOR
+
+# 解密＋稽核
+GET /api/v1/customers/1?reveal=true
+X-Privacy-Role: OFFICER
+X-Actor: privacy-officer-1</pre>
+
+    <h3>畫面上怎麼試</h3>
+    <p class="plain">首頁下拉選角色＝送 <code>X-Privacy-Role</code>：</p>
+    <ol style="color:var(--muted);margin:.35rem 0 0;padding-left:1.25rem">
+      <li><strong>VIEWER</strong> →「取得（遮罩）」OK；「Reveal」應 403</li>
+      <li><strong>OPERATOR</strong> →「Lookup Email」可找到人，仍遮罩</li>
+      <li><strong>OFFICER</strong> →「Reveal」見明文，再「查看解密稽核」有紀錄</li>
+    </ol>
+    <p class="plain" style="margin-top:.65rem">對照圖：<a href="/docs/codeGraphic.html" style="color:#7dcea0">codeGraphic → 角色與 Audit</a></p>
+  </article>
+
+  <p class="note">
+    <strong>對照：</strong>加密＝機密性（可逆）· 假名化＝可查詢代號（不可直接還原）· 遮罩＝展示· 泛化＝降精度。<br/>
+    首頁 Demo 入口把「名詞小辭典」放在<strong>連結列最前</strong>（EOS C8）。
+  </p>
+</div>
+</body>
+</html>

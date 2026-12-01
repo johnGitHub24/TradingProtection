@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>TradingProtection UI Smoke Runner</title>
+  <style>
+    body { font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif; background: #0f1419; color: #e7eef6; padding: 1.5rem; }
+    h1 { color: #3d9a8b; }
+    .case { border: 1px solid #2c3a4a; border-radius: .4rem; padding: .75rem; margin: .5rem 0; }
+    .pass { border-color: #2ec27e; }
+    .fail { border-color: #c0392b; }
+    button { background: #171e27; color: #c8f0e8; border: 1px solid #3d9a8b; padding: .45rem .8rem; border-radius: .35rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>TradingProtection — UI Smoke Runner</h1>
+  <p>PRIV-001／002／003 · 對齊 docs/testing.md</p>
+  <button id="run">Run All</button>
+  <div id="results"></div>
+  <script type="module">
+    import { cases } from './suite.js';
+    const results = document.getElementById('results');
+    const ctx = {};
+    async function runAll() {
+      results.innerHTML = '';
+      for (const c of cases) {
+        const div = document.createElement('div');
+        div.className = 'case';
+        div.textContent = c.id + ' …';
+        results.appendChild(div);
+        try {
+          const msg = await c.run(ctx);
+          div.classList.add('pass');
+          div.textContent = c.id + ' PASS — ' + msg;
+        } catch (e) {
+          div.classList.add('fail');
+          div.textContent = c.id + ' FAIL — ' + e.message;
+        }
+      }
+    }
+    document.getElementById('run').onclick = runAll;
+    if (new URLSearchParams(location.search).get('autorun') === '1') runAll();
+  </script>
+</body>
+</html>

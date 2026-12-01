@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>TradingProtection CodeGraphic</title>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose' });
+    window.__mermaid = mermaid;
+    async function renderVisible() {
+      const nodes = [...document.querySelectorAll('.panel.active pre.mermaid')];
+      for (const el of nodes) {
+        if (el.dataset.rendered === '1') continue;
+        const src = el.getAttribute('data-src') || el.textContent;
+        if (!el.getAttribute('data-src')) el.setAttribute('data-src', src);
+        const id = 'mmd-' + Math.random().toString(36).slice(2);
+        try {
+          const { svg } = await mermaid.render(id, src.trim());
+          el.innerHTML = svg;
+          el.dataset.rendered = '1';
+        } catch (err) {
+          el.textContent = 'Mermaid error: ' + (err?.message || err) + '\n\n' + src;
+          console.error(err);
+        }
+      }
+    }
+    window.__renderMermaid = renderVisible;
+    // module 延遲載入：DOMContentLoaded 可能已過
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => renderVisible());
+    } else {
+      renderVisible();
+    }
+  </script>
+  <style>
+    body { font-family: "Noto Sans TC", sans-serif; margin: 1.5rem; }
+    .tabs button { margin-right: .4rem; }
+    .panel { display: none; margin-top: 1rem; border: 1px solid #ccc; padding: 1rem; }
+    .panel.active { display: block; }
+    .blurb { color: #444; }
+    .note { font-size: .9rem; color: #666; margin-top: .75rem; }
+    ul.blurb { color: #444; margin: .5rem 0 .75rem; padding-left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <h1>TradingProtection — CodeGraphic</h1>
+  <div class="tabs">
+    <button type="button" data-tab="t1">Privacy Layer</button>
+    <button type="button" data-tab="t2">欄位政策</button>
+    <button type="button" data-tab="t3">角色與 Audit</button>
+    <button type="button" data-tab="t4">金鑰版本</button>
+  </div>
+
+  <div id="t1" class="panel active">
+    <ul class="blurb">
+      <li>個人可識別資訊（PII）進入 Privacy Layer，拆成加密／假名化／遮罩／泛化四條路</li>
+      <li>密文與 Token、泛化欄位落地；API 預設只回遮罩視圖</li>
+    </ul>
+    <pre class="mermaid">
+flowchart LR
+  PII["原始個人可識別資訊（PII）"] --> PL["Privacy Processing"]
+  PL --> AES["AES-GCM"]
+  PL --> HMAC["HMAC Token"]
+  PL --> MASK["Masking"]
+  PL --> GEN["Generalization"]
+  AES --> DB[("Protected DB")]
+  HMAC --> DB
+  GEN --> DB
+  MASK --> API["API 回應"]
+    </pre>
+    <p class="note">去識別化 ≠ 加密；假名化仍可能被金鑰重連（HMAC ≠ 完全匿名化）。</p>
+  </div>
+
+  <div id="t2" class="panel">
+    <ul class="blurb">
+      <li>身分證只存 Token（可比對、不可直接還原）</li>
+      <li>姓名／電話／Email 存 AES 密文；地址與年齡改存泛化值</li>
+    </ul>
+    <pre class="mermaid">
+flowchart TB
+  NID["身分證"] -->|"HMAC"| T1["national_id_token"]
+  EM["Email"] -->|"AES and HMAC"| C1["email_cipher and email_token"]
+  NM["姓名"] -->|"AES"| C2["name_cipher"]
+  PH["電話"] -->|"AES"| C3["phone_cipher"]
+  AD["地址"] -->|"泛化"| G1["縣市"]
+  BD["出生日期"] -->|"泛化"| G2["年齡帶"]
+    </pre>
+    <p class="note">正式環境金鑰來自 KMS，禁止寫死生產密鑰。</p>
+  </div>
+
+  <div id="t3" class="panel">
+    <ul class="blurb">
+      <li>標頭 <code>X-Privacy-Role</code>：VIEWER → OPERATOR → OFFICER（權限遞增）</li>
+      <li><strong>VIEWER</strong>＝一般檢視：只看遮罩；Lookup／Reveal → 403</li>
+      <li><strong>OPERATOR</strong>＝營運比對：可用 Email Lookup（Token），回傳仍遮罩</li>
+      <li><strong>OFFICER</strong>＝隱私官：Reveal 解密明文，必須寫 Audit（無明文 PII）</li>
+      <li>Lookup ≠ 解密；Reveal 才用 AES 金鑰還原；Audit 記誰／何時／哪筆／欄位</li>
+    </ul>
+    <pre class="mermaid">
+sequenceDiagram
+  participant U as Caller
+  participant API as Controller
+  participant S as PrivacyService
+  participant A as Audit
+  U->>API: GET reveal=true OFFICER
+  API->>S: getById
+  S->>A: recordDecrypt
+  S-->>U: plaintext fields
+    </pre>
+    <p class="note">詳見 <a href="/docs/glossary.html#roles">名詞小辭典 · 角色 RBAC</a>。稽核與日誌皆不得寫入原始個人可識別資訊（PII）。</p>
+  </div>
+
+  <div id="t4" class="panel">
+    <ul class="blurb">
+      <li>每筆資料標記 key_version，解密依版本取鑰</li>
+      <li>租戶 ID 混入 HMAC，隔離不同租戶 Token 空間</li>
+    </ul>
+    <pre class="mermaid">
+flowchart LR
+  KMS["KeyManagement"] --> V1["v1 AES HMAC"]
+  V1 --> W["Write protect"]
+  W --> Row["row.key_version"]
+  Row --> R["Read decrypt by version"]
+    </pre>
+    <p class="note">Rotation 需遷移策略；本 Demo 僅標註版本。</p>
+  </div>
+
+  <script>
+    document.querySelectorAll('.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (window.__renderMermaid) window.__renderMermaid();
+      });
+    });
+  </script>
+</body>
+</html>

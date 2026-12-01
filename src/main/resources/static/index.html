@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>TradingProtection — Privacy Layer</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #171e27;
+      --line: #2c3a4a;
+      --text: #e7eef6;
+      --muted: #8b9bb0;
+      --accent: #3d9a8b;
+      --ok: #2ec27e;
+      --warn: #d4a017;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif;
+      background:
+        radial-gradient(900px 480px at 85% -10%, #1a3340 0%, transparent 55%),
+        linear-gradient(165deg, #121820, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 1.25rem; }
+    .hero h1 { margin: 0 0 .35rem; font-size: 1.55rem; letter-spacing: .03em; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { margin: 0; color: var(--muted); max-width: 42rem; }
+    .glossary-banner {
+      margin: 1rem 0; padding: .75rem 1rem; border-left: 3px solid var(--accent);
+      background: rgba(61,154,139,.08); color: var(--muted); font-size: .9rem;
+    }
+    .glossary-banner a { color: #9dffc0; font-weight: 700; }
+    .glossary-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin: .75rem 0 1rem;
+    }
+    @media (max-width: 860px) { .glossary-grid { grid-template-columns: 1fr; } }
+    .glossary-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: .45rem;
+      padding: .65rem .75rem; font-size: .82rem;
+    }
+    .glossary-card h3 { margin: 0 0 .35rem; font-size: .92rem; color: var(--accent); }
+    .glossary-card .ex {
+      margin: .4rem 0 0; padding: .4rem .5rem; background: #0b1218; border-radius: .3rem;
+      font-family: ui-monospace, Consolas, monospace; font-size: .72rem; color: #b8c9d9;
+      white-space: pre-wrap;
+    }
+    .glossary-card a { color: #7dcea0; }
+    .demo-entry {
+      margin: 1rem 0; padding: .85rem 1rem; border: 1px solid #2f6b5a;
+      border-radius: .45rem; background: #12241f;
+    }
+    .demo-entry a { color: #7dcea0; margin-right: .85rem; text-decoration: none; }
+    .demo-entry a:hover { text-decoration: underline; }
+    #eos-svp-mount { position: relative; z-index: 4000; overflow: visible; }
+    .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 1rem; margin-top: 1rem; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; padding: 1rem;
+    }
+    .card h2 { margin: 0 0 .75rem; font-size: 1.05rem; }
+    label { display: block; font-size: .78rem; color: var(--muted); margin: .35rem 0 .15rem; }
+    input, select, button {
+      width: 100%; background: #0f1822; color: var(--text); border: 1px solid var(--line);
+      border-radius: .35rem; padding: .45rem .6rem; margin-bottom: .35rem;
+    }
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 120px; }
+    button { cursor: pointer; border-color: var(--accent); color: #c8f0e8; width: auto; }
+    button:hover { background: #1a3430; }
+    button.secondary { border-color: var(--line); color: var(--muted); }
+    pre {
+      background: #0b1218; border: 1px solid var(--line); border-radius: .35rem;
+      padding: .65rem; font-size: .78rem; overflow: auto; max-height: 280px; white-space: pre-wrap;
+    }
+    /* hover 呼叫鏈（FinTechDemo／SagaTCC：入口＋Controller／Service 中文） */
+    [data-trace] { cursor: help; }
+    [data-trace].trace-box {
+      display: inline-block; border: 1px solid var(--line);
+      border-radius: .35rem; padding: .35rem .55rem; background: #0f1822; margin: .2rem;
+    }
+    button[data-trace].trace-box { width: auto; }
+    [data-trace].trace-box:hover, [data-trace].trace-box.is-hot {
+      border-color: var(--accent); box-shadow: 0 0 0 1px rgba(61,154,139,.35);
+    }
+    .trace-tip {
+      position: fixed; z-index: 3000; width: min(440px, calc(100vw - 16px));
+      background: #0b1220; color: #e2e8f0; border: 1px solid #3d9a8b; border-radius: .5rem;
+      padding: .6rem .75rem; font-size: .8rem; box-shadow: 0 8px 28px rgba(0,0,0,.55);
+      overflow-y: auto; overscroll-behavior: contain; max-height: min(70vh, 420px);
+    }
+    .trace-tip.above { transform: translateY(-100%); }
+    .trace-head { display: flex; align-items: center; gap: .45rem; margin-bottom: .4rem; flex-wrap: wrap; }
+    .trace-head code { color: #fde68a; }
+    .trace-kind { font-size: .7rem; font-weight: 700; padding: .05rem .45rem; border-radius: .3rem; }
+    .kind-HTTP { background: #2563eb; color: #fff; }
+    .trace-entry-zh { color: #cbd5e1; font-size: .75rem; margin: -.15rem 0 .4rem; line-height: 1.4; }
+    .trace-chain { list-style: none; padding: 0; margin: 0 0 .45rem; }
+    .trace-chain li { display: flex; align-items: flex-start; gap: .4rem; padding: .2rem 0; }
+    .trace-chain li + li::before { content: '↳'; color: #64748b; margin-left: .15rem; }
+    .trace-step { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+    .trace-step code { color: #e2e8f0; background: #1e293b; padding: 0 .3rem; border-radius: .2rem; font-size: .78rem; }
+    .trace-step-zh { color: #94a3b8; font-size: .72rem; line-height: 1.35; }
+    .trace-layer {
+      font-size: .65rem; min-width: 4.6rem; text-align: center; padding: .02rem .3rem;
+      border-radius: .25rem; color: #0b1220; flex-shrink: 0;
+    }
+    .layer-Controller { background: #93c5fd; }
+    .layer-Service { background: #fcd34d; }
+    .layer-Crypto { background: #5eead4; }
+    .layer-Masking { background: #c4b5fd; }
+    .layer-Domain { background: #f9a8d4; }
+    .trace-zh { color: #94a3b8; line-height: 1.45; margin-top: .25rem; }
+    .trace-tip-title { font-size: .72rem; color: #7dcea0; margin-bottom: .35rem; }
+    .trace-tip-title code { color: #9dffc0; }
+    .trace-hint {
+      margin-top: .75rem; padding: .55rem .7rem; border: 1px dashed var(--line); border-radius: .35rem;
+      color: var(--muted); font-size: .82rem;
+    }
+    nav.top { display: flex; gap: .75rem; flex-wrap: wrap; margin: .75rem 0; font-size: .9rem; }
+    nav.top a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <header class="hero">
+      <h1><span>TradingProtection</span> Privacy Layer</h1>
+      <p>去識別化 · 假名化（HMAC）· AES-256-GCM 加密 · 遮罩／泛化 · 解密稽核</p>
+    </header>
+
+    <div class="glossary-banner">
+      <a href="/docs/glossary.html" data-testid="nav-glossary">名詞小辭典</a>
+      （每詞含使用範本）· HMAC 假名化 ≠ 完全匿名化
+    </div>
+    <div class="glossary-grid" aria-label="名詞速覽">
+      <div class="glossary-card" id="gloss-deid">
+        <h3>去識別化</h3>
+        一組手法降低直接識別風險（加密＋假名化＋遮罩＋泛化）。
+        <div class="ex">POST /api/v1/customers → 密文／Token／縣市／年齡帶</div>
+        <a href="/docs/glossary.html#de-id">完整範本 →</a>
+      </div>
+      <div class="glossary-card" id="gloss-hmac">
+        <h3>假名化 · HMAC</h3>
+        穩定 Token 可比對；不可直接還原原文。
+        <div class="ex">GET …/lookup?email=…\nX-Privacy-Role: OPERATOR</div>
+        <a href="/docs/glossary.html#pseudo">完整範本 →</a>
+      </div>
+      <div class="glossary-card" id="gloss-aes">
+        <h3>AES-256-GCM</h3>
+        需金鑰可逆；每筆隨機 Nonce＋完整性 Tag。
+        <div class="ex">GET …/{id}?reveal=true\nX-Privacy-Role: OFFICER</div>
+        <a href="/docs/glossary.html#aes">完整範本 →</a>
+      </div>
+      <div class="glossary-card" id="gloss-mask">
+        <h3>遮罩 · 泛化</h3>
+        遮罩＝展示片段；泛化＝縣市／年齡帶。
+        <div class="ex">091****678 · 台北市 · 30-39</div>
+        <a href="/docs/glossary.html#mask">完整範本 →</a>
+      </div>
+      <div class="glossary-card" id="gloss-audit">
+        <h3>解密稽核</h3>
+        誰／何時／哪一筆／哪些欄位；禁止寫明文 PII。
+        <div class="ex">GET /api/v1/audit/decrypts</div>
+        <a href="/docs/glossary.html#audit">完整範本 →</a>
+      </div>
+      <div class="glossary-card" id="gloss-role">
+        <h3>角色 RBAC</h3>
+        VIEWER＝遮罩檢視 · OPERATOR＝Token Lookup · OFFICER＝Reveal＋Audit。
+        <div class="ex">X-Privacy-Role: VIEWER|OPERATOR|OFFICER\nLookup≠解密；Reveal 才還原明文</div>
+        <a href="/docs/glossary.html#roles">三角色白話＋畫面怎麼試 →</a>
+      </div>
+    </div>
+
+    <div id="eos-svp-mount" class="demo-entry" style="margin-bottom:.75rem"></div>
+    <section class="demo-entry" data-eos-demo-entry="true">
+      <strong>Demo 入口</strong>
+      <div style="margin-top:.45rem;padding:.4rem .55rem;border:1px solid #2f6b4f;border-radius:.35rem;background:#0e1f18">
+        <a href="/docs/glossary.html" data-testid="nav-glossary-entry" style="color:#9dffc0;font-weight:800;text-decoration:none">名詞小辭典</a>
+        <span style="color:var(--muted);margin-left:.5rem;font-size:.85rem">← 每詞說明＋API 使用範本（連結列最前）</span>
+      </div>
+      <div style="margin-top:.55rem">
+        <a href="/">首頁</a>
+        <a href="/manual/%E6%93%8D%E4%BD%9C%E6%89%8B%E5%86%8A.html" data-testid="nav-manual" id="nav-manual" target="_blank" rel="noopener">操作手冊</a>
+        <a href="/test/runner.html" data-testid="nav-runner">UI Smoke Runner</a>
+        <a href="/swagger-ui.html" data-testid="nav-swagger">Swagger</a>
+        <a href="/actuator/health">Health</a>
+        <a href="/h2-console">H2</a>
+        <a href="/blueprint/">系統運作藍圖</a>
+        <a href="/docs/architecture.html">架構</a>
+        <a href="/docs/codeGraphic.html">codeGraphic</a>
+      </div>
+    </section>
+    <link rel="stylesheet" href="/svp.css" />
+    <script src="/service-verification-panel.js"></script>
+
+    <nav class="top">
+      <a href="/test/runner.html">Runner</a>
+      <a href="/swagger-ui.html">API Docs</a>
+    </nav>
+
+    <div class="grid">
+      <section class="card">
+        <h2>建立客戶（PII → Protected）</h2>
+        <div class="row">
+          <div>
+            <label>姓名</label>
+            <input id="name" value="王小明" />
+          </div>
+          <div>
+            <label>身分證</label>
+            <input id="nationalId" value="A123456789" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>電話</label>
+            <input id="phone" value="0912-345-678" />
+          </div>
+          <div>
+            <label>Email</label>
+            <input id="email" value="Ming@Example.com" />
+          </div>
+        </div>
+        <label>地址</label>
+        <input id="address" value="台北市大安區仁愛路一段1號" />
+        <label>出生日期</label>
+        <input id="birthDate" type="date" value="1990-01-01" />
+        <div class="row" style="margin-top:.5rem">
+          <button type="button" data-trace="action:create" class="trace-box" id="btnCreate" data-testid="btn-create">建立（遮罩回傳）</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>查詢／解密</h2>
+        <label>角色 X-Privacy-Role</label>
+        <select id="role" data-testid="role-select">
+          <option value="VIEWER">VIEWER（僅遮罩）</option>
+          <option value="OPERATOR">OPERATOR（可 Lookup）</option>
+          <option value="OFFICER" selected>OFFICER（可解密）</option>
+        </select>
+        <label>Customer ID</label>
+        <input id="customerId" data-testid="customer-id" placeholder="建立後自動填入" />
+        <div class="row">
+          <button type="button" data-trace="action:lookup" class="trace-box" id="btnLookup" data-testid="btn-lookup">Lookup Email</button>
+          <button type="button" data-trace="action:get" class="trace-box secondary" id="btnGet" data-testid="btn-get">取得（遮罩）</button>
+          <button type="button" data-trace="action:reveal" class="trace-box" id="btnReveal" data-testid="btn-reveal">Reveal（Audit）</button>
+        </div>
+        <button type="button" data-trace="action:audit" class="trace-box secondary" id="btnAudit" data-testid="btn-audit" style="margin-top:.4rem;width:100%">查看解密稽核</button>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:1rem" data-testid="panel-response">
+      <h2>回應</h2>
+      <pre id="out" data-testid="out">尚未操作</pre>
+      <div class="trace-hint" data-testid="trace-hint">把滑鼠移到上方按鈕：會浮出「HTTP 入口 → Controller → Service → Crypto」呼叫鏈與中文說明（對照表 <code>/code-trace.json</code>）。</div>
+    </section>
+  </div>
+
+  <script type="module">
+    /**
+     * 【職責】Privacy Demo 操作＋ FinTechDemo／SagaTCC 式 hover 呼叫鏈 tooltip。
+     * 【概念】唯一對照表 /code-trace.json；滑過 [data-trace] 顯示入口徽章、入口中文、每格 Class.method＋中文。
+     */
+    import { buildTrace, expectedTraceKeys } from './privacy-trace.js';
+
+    const out = document.getElementById('out');
+    const headers = () => ({
+      'Content-Type': 'application/json',
+      'X-Privacy-Role': document.getElementById('role').value,
+      'X-Actor': 'demo-ui'
+    });
+
+    function show(data) {
+      out.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    }
+
+    document.getElementById('btnCreate').onclick = async () => {
+      const body = {
+        name: document.getElementById('name').value,
+        nationalId: document.getElementById('nationalId').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        address: document.getElementById('address').value,
+        birthDate: document.getElementById('birthDate').value
+      };
+      const res = await fetch('/api/v1/customers', { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+      const json = await res.json();
+      if (json.id) document.getElementById('customerId').value = json.id;
+      show(json);
+    };
+
+    document.getElementById('btnGet').onclick = async () => {
+      const id = document.getElementById('customerId').value;
+      const res = await fetch('/api/v1/customers/' + id, { headers: headers() });
+      show(await res.json());
+    };
+
+    document.getElementById('btnReveal').onclick = async () => {
+      const id = document.getElementById('customerId').value;
+      const res = await fetch('/api/v1/customers/' + id + '?reveal=true', { headers: headers() });
+      show(await res.json());
+    };
+
+    document.getElementById('btnLookup').onclick = async () => {
+      const email = document.getElementById('email').value;
+      const res = await fetch('/api/v1/customers/lookup?email=' + encodeURIComponent(email), { headers: headers() });
+      const json = await res.json();
+      if (json.id) document.getElementById('customerId').value = json.id;
+      show(json);
+    };
+
+    document.getElementById('btnAudit').onclick = async () => {
+      const res = await fetch('/api/v1/audit/decrypts');
+      show(await res.json());
+    };
+
+    let tipEl = null;
+    let hideTimer = null;
+    let currentEl = null;
+    let traces = null;
+    let glossary = {};
+
+    function cancelHide() {
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+
+    function hideTip() {
+      cancelHide();
+      hideTimer = setTimeout(() => {
+        if (tipEl) tipEl.hidden = true;
+        tipEl?.removeAttribute('data-trace-key');
+        document.querySelectorAll('[data-trace].is-hot').forEach((n) => n.classList.remove('is-hot'));
+        currentEl = null;
+      }, 150);
+    }
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderTipHtml(model) {
+      const steps = (model.steps || []).map((s) =>
+        `<li title="${esc(s.ref)}">
+          <span class="trace-layer layer-${esc(s.layer)}">${esc(s.layer)}</span>
+          <span class="trace-step"><code>${esc(s.label)}</code>${
+            s.zh ? `<small class="trace-step-zh">${esc(s.zh)}</small>` : ''
+          }</span>
+        </li>`
+      ).join('');
+      return `<div class="trace-tip-title">程式進入點 · <code>${esc(model.key)}</code></div>
+        <div class="trace-head">
+          <span class="trace-kind kind-${esc(model.kind)}">${esc(model.kindZh)}</span>
+          <code>${esc(model.entry)}</code>
+        </div>
+        ${model.entryZh ? `<div class="trace-entry-zh">${esc(model.entryZh)}</div>` : ''}
+        <ol class="trace-chain">${steps}</ol>
+        <div class="trace-zh">${esc(model.zh)}</div>`;
+    }
+
+    function showTipFor(el) {
+      if (!traces) return;
+      const model = buildTrace(traces, el.dataset.trace, glossary);
+      if (!model) return;
+      cancelHide();
+      if (!tipEl) {
+        tipEl = document.createElement('div');
+        tipEl.className = 'trace-tip';
+        tipEl.setAttribute('data-testid', 'trace-tip');
+        tipEl.setAttribute('role', 'tooltip');
+        tipEl.addEventListener('mouseenter', cancelHide);
+        tipEl.addEventListener('mouseleave', hideTip);
+        document.body.appendChild(tipEl);
+      }
+      tipEl.innerHTML = renderTipHtml(model);
+      tipEl.setAttribute('data-trace-key', model.key);
+      tipEl.hidden = false;
+      document.querySelectorAll('[data-trace].is-hot').forEach((n) => n.classList.remove('is-hot'));
+      el.classList.add('is-hot');
+      currentEl = el;
+
+      const r = el.getBoundingClientRect();
+      const width = Math.min(440, window.innerWidth - 16);
+      tipEl.style.width = width + 'px';
+      tipEl.classList.remove('above');
+      tipEl.style.left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8)) + 'px';
+      tipEl.style.top = (r.bottom + 6) + 'px';
+      tipEl.style.maxHeight = '';
+      requestAnimationFrame(() => {
+        const h = tipEl.offsetHeight || 0;
+        const above = r.bottom + h > window.innerHeight - 8 && r.top > h + 14;
+        if (above) {
+          tipEl.classList.add('above');
+          tipEl.style.top = (r.top - 6) + 'px';
+          tipEl.style.maxHeight = Math.max(120, r.top - 14) + 'px';
+        } else {
+          tipEl.style.maxHeight = Math.max(120, window.innerHeight - r.bottom - 14) + 'px';
+        }
+      });
+    }
+
+    fetch('/code-trace.json', { cache: 'no-store' })
+      .then((r) => {
+        if (!r.ok) throw new Error('code-trace HTTP ' + r.status);
+        return r.json();
+      })
+      .then((json) => {
+        traces = json.traces || {};
+        glossary = { entries: json.entries || {}, methods: json.methods || {} };
+        const keysOnPage = [...document.querySelectorAll('[data-trace]')]
+          .map((el) => el.getAttribute('data-trace'));
+        const expected = expectedTraceKeys();
+        const missing = expected.filter((k) => !keysOnPage.includes(k));
+        if (missing.length) console.warn('[code-trace] 畫面缺 data-trace:', missing);
+
+        document.addEventListener('mouseover', (e) => {
+          const el = e.target.closest?.('[data-trace]');
+          if (!el) return;
+          if (el !== currentEl) showTipFor(el);
+          else cancelHide();
+        });
+        document.addEventListener('mouseout', (e) => {
+          const el = e.target.closest?.('[data-trace]');
+          if (!el || el !== currentEl) return;
+          if (el.contains(e.relatedTarget)) return;
+          hideTip();
+        });
+        window.addEventListener('scroll', () => {
+          if (tipEl) tipEl.hidden = true;
+          currentEl = null;
+        }, { passive: true });
+      })
+      .catch((err) => console.warn('[code-trace] load failed', err));
+  </script>
+</body>
+</html>
