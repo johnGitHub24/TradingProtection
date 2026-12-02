@@ -2,6 +2,9 @@ server:
   port: 8098
 
 spring:
+  # 機密＝.env（EOS security.md §機密與 .env SOP）：optional＝無檔不報錯；OS 環境變數優先於 .env
+  config:
+    import: optional:file:./.env[.properties]
   application:
     name: trading-protection
   datasource:
@@ -18,13 +21,14 @@ spring:
       enabled: true
       path: /h2-console
 
-# Demo-only keys — 正式環境改環境變數／KMS，禁止提交生產密鑰
+# A 級機密：金鑰一律來自 .env／環境變數（無預設值＝缺值即啟動失敗）。
+# 本機：.\scripts\init-env.ps1 產生隨機金鑰；正式環境改 KMS／Secret Manager，禁止提交生產密鑰。
 privacy:
   active-key-version: v1
   tenant-id: demo-tenant
   keys:
-    aes-base64: ${PRIVACY_AES_KEY:bpat/Gm/zB6ZmpgSMPoeRIhO4hZ+rVIAMixtZI0KD6I=}
-    hmac-base64: ${PRIVACY_HMAC_KEY:m/WHCscct47fbiEbDjuMW5L0N0XtE00685vR1KmDiR4=}
+    aes-base64: ${APP_CRYPTO_AES_KEY}
+    hmac-base64: ${APP_CRYPTO_HMAC_KEY}
 
 management:
   endpoints:

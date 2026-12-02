@@ -49,7 +49,7 @@ PII → Privacy Processing Layer → Protected Data → DB / API / Logs
 
 ## 6. 金鑰
 
-- Demo：`privacy.keys.*`（可用 `PRIVACY_AES_KEY`／`PRIVACY_HMAC_KEY` 覆寫）  
+- 本機：金鑰來自 `.env`（`APP_CRYPTO_AES_KEY`／`APP_CRYPTO_HMAC_KEY`；範本 `env.example`，`.\scripts\init-env.ps1` 或 `bootRun` 的 `initEnv` 產生隨機值）；yml 無預設值，缺值即啟動失敗（EOS `security.md` §機密與 `.env` SOP；舊版入庫的 Demo 金鑰視同外洩，已移除）  
 - 正式：KMS／HSM／Vault、Key Rotation、多租戶 Token 隔離（本倉示範 version＋tenant 欄位）
 
 ## 7. 驗證

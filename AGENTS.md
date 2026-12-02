@@ -15,6 +15,7 @@
 - optional-frontend: **yes**（同埠靜態）
 - 驗證入口：`.\scripts\check.ps1`
 - 本機 Demo：`bootRun` → http://localhost:8098/
+- **機密＝`.env`：** `env.example`＋`scripts/init-env.ps1`；`bootRun` 自動 `initEnv`；yml 無金鑰預設（EOS `security.md` §機密與 `.env` SOP）
 
 ## 本專案專屬
 

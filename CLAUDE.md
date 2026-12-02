@@ -18,6 +18,7 @@
 - 本機 Demo：IntelliJ／Gradle `bootRun`（**勿**對 `*Application` 綠箭頭）→ http://localhost:8098/
 - **Demo-ready：** `bootRun` 後 `.\docs\run-release-gate.ps1`；UI Smoke `/test/runner.html`
 - Docs standard：`knowledge/documentation.md`
+- **機密＝`.env`：** `env.example`（進 git）＋`scripts/init-env.ps1`；`bootRun` 依賴 `initEnv` 自動產生；yml `${APP_CRYPTO_AES_KEY}`／`${APP_CRYPTO_HMAC_KEY}` 無預設；測試以 Gradle `environment` 注入假值（EOS `security.md` §機密與 `.env` SOP）
 - 無 Spring Security 模組 → RBAC 以 `X-Privacy-Role` Demo 標頭；無獨立 `docs/驗證設計.md`（角色說明見 SPEC／architecture）
 
 ## 本專案專屬

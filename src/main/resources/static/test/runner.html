@@ -10,19 +10,30 @@
     .pass { border-color: #2ec27e; }
     .fail { border-color: #c0392b; }
     button { background: #171e27; color: #c8f0e8; border: 1px solid #3d9a8b; padding: .45rem .8rem; border-radius: .35rem; cursor: pointer; }
+    #smoke-status { display: inline-block; margin-left: .75rem; color: #9fb3c8; }
   </style>
 </head>
 <body>
   <h1>TradingProtection — UI Smoke Runner</h1>
-  <p>PRIV-001／002／003 · 對齊 docs/testing.md</p>
-  <button id="run">Run All</button>
+  <p>PRIV-001／002／003 · DASH-001 · 對齊 docs/testing.md</p>
+  <!-- 契約（EOS templates/docs/demo-ready/ui-smoke/run-headless.mjs.template）：
+       run-l1-smoke 觸發全部 Case；smoke-status 的 data-value 由 running → completed；
+       完成後 .btn-run 文字含 SERVICE COMPLETED；失敗 Case 帶 .fail -->
+  <button id="run" class="btn-run" data-testid="run-l1-smoke">RUN TESTING</button>
+  <span id="smoke-status" data-testid="smoke-status" data-value="idle">idle</span>
   <div id="results"></div>
   <script type="module">
     import { cases } from './suite.js';
     const results = document.getElementById('results');
+    const runBtn = document.getElementById('run');
+    const status = document.getElementById('smoke-status');
     const ctx = {};
     async function runAll() {
       results.innerHTML = '';
+      runBtn.disabled = true;
+      status.dataset.value = 'running';
+      status.textContent = 'running';
+      let passed = 0;
       for (const c of cases) {
         const div = document.createElement('div');
         div.className = 'case';
@@ -32,13 +43,19 @@
           const msg = await c.run(ctx);
           div.classList.add('pass');
           div.textContent = c.id + ' PASS — ' + msg;
+          passed++;
         } catch (e) {
           div.classList.add('fail');
           div.textContent = c.id + ' FAIL — ' + e.message;
         }
       }
+      const failed = cases.length - passed;
+      runBtn.textContent = 'SERVICE COMPLETED (' + passed + '/' + cases.length + ')';
+      status.dataset.value = 'completed';
+      status.textContent = failed === 0 ? 'completed: all pass' : 'completed: ' + failed + ' failed';
+      runBtn.disabled = false;
     }
-    document.getElementById('run').onclick = runAll;
+    runBtn.onclick = runAll;
     if (new URLSearchParams(location.search).get('autorun') === '1') runAll();
   </script>
 </body>
